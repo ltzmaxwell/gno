@@ -767,6 +767,10 @@ func Preprocess(store Store, ctx BlockNode, n Node) Node {
 	// Bulk of the preprocessor function
 	n = preprocess1(store, ctx, n)
 	if fn, ok := n.(*FileNode); ok {
+		pn := packageOf(ctx)
+		if shouldCheckInterrealmV3(pn, fn) {
+			checkInterrealmV3File(store, pn, fn)
+		}
 		markLocalHelpers(fn) // on resolved paths
 		markNonEscParams(fn)
 	}
@@ -2217,7 +2221,7 @@ func preprocess1(store Store, ctx BlockNode, n Node) Node {
 								// NOTE: closure-captured cur is allowed here. With pointer-
 								// receiver .grealm methods preserving HIV through dispatch
 								// (see DefineNativePtrMethod), and persistence refusing realm
-								// values (refusePersistRealmHIV), a captured cur cannot
+								// values (refusePersistHIV), a captured cur cannot
 								// outlive its originating frame across txs. Within a single
 								// tx, the captured cur is a valid handle to its frame's
 								// authority — runtime semantics of pkg.Fn(cur, ...) flow
@@ -2896,6 +2900,10 @@ func preprocess1(store Store, ctx BlockNode, n Node) Node {
 
 			// TRANS_LEAVE -----------------------
 			case *SliceTypeExpr:
+				evalStaticType(store, last, n)
+
+			// TRANS_LEAVE -----------------------
+			case *MutTypeExpr:
 				evalStaticType(store, last, n)
 
 			// TRANS_LEAVE -----------------------
@@ -4429,8 +4437,9 @@ func staticTypeFromAST(store Store, last BlockNode, x Expr) (Type, bool) {
 	switch x := x.(type) {
 	case *SliceTypeExpr:
 		return &SliceType{
-			Elt: evalStaticType(store, last, x.Elt),
-			Vrd: x.Vrd,
+			Elt:   evalStaticType(store, last, x.Elt),
+			Vrd:   x.Vrd,
+			isMut: x.isMut,
 		}, true
 	case *ArrayTypeExpr:
 		if x.Len == nil { // [...]T variadic; Len is patched at preprocess.go:2346
@@ -4451,11 +4460,12 @@ func staticTypeFromAST(store Store, last BlockNode, x Expr) (Type, bool) {
 	case *StarExpr:
 		// *T as a type expression. Mirrors doOpStar's TypeType case
 		// (op_expressions.go:191): wraps inner type in PointerType.
-		return &PointerType{Elt: evalStaticType(store, last, x.X)}, true
+		return &PointerType{Elt: evalStaticType(store, last, x.X), isMut: x.isMut}, true
 	case *MapTypeExpr:
 		return &MapType{
 			Key:   evalStaticType(store, last, x.Key),
 			Value: evalStaticType(store, last, x.Value),
+			isMut: x.isMut,
 		}, true
 	case *ChanTypeExpr:
 		return &ChanType{
@@ -4465,8 +4475,9 @@ func staticTypeFromAST(store Store, last BlockNode, x Expr) (Type, bool) {
 	case *FuncTypeExpr:
 		// doOpFuncType does NOT call fillEmbeddedName on params/results.
 		return &FuncType{
-			Params:  buildFieldTypesAST(store, last, x.Params, false),
-			Results: buildFieldTypesAST(store, last, x.Results, false),
+			Params:   buildFieldTypesAST(store, last, x.Params, false),
+			Results:  buildFieldTypesAST(store, last, x.Results, false),
+			isScoped: x.isScoped,
 		}, true
 	case *StructTypeExpr:
 		st := &StructType{
@@ -4485,10 +4496,22 @@ func staticTypeFromAST(store Store, last BlockNode, x Expr) (Type, bool) {
 			// the method set rather than the embedded-interface (alias) spelling.
 			Methods: flattenInterfaceMethods(buildFieldTypesAST(store, last, x.Methods, false), pkgPath),
 			Generic: x.Generic,
+			isMut:   x.isMut,
 		}
 		validateEmbedDepth(it, "<anonymous interface>")
 		validateInterfaceMethods(it, "<anonymous interface>")
 		return it, true
+	case *MutTypeExpr:
+		return WithMut(evalStaticType(store, last, x.X)), true
+	case *FieldTypeExpr:
+		ft := FieldType{
+			Name: x.Name,
+			Type: evalStaticType(store, last, x.Type),
+		}
+		if x.Tag != nil {
+			ft.Tag = Tag(evalConst(store, last, x.Tag).GetString())
+		}
+		return ft, true
 	}
 	return nil, false
 }
@@ -5732,6 +5755,8 @@ func findUndefinedAny(store Store, last BlockNode, x Expr, stack []Name, definin
 		return findUndefinedT(store, last, cx.Elt, stack, defining, isalias, direct)
 	case *SliceTypeExpr:
 		return findUndefinedT(store, last, cx.Elt, stack, defining, isalias, astype && isalias)
+	case *MutTypeExpr:
+		return findUndefinedT(store, last, cx.X, stack, defining, isalias, direct)
 	case *InterfaceTypeExpr:
 		for i := range cx.Methods {
 			method := &cx.Methods[i]
@@ -6127,6 +6152,8 @@ func tryPredefine(store Store, pkg *PackageNode, last BlockNode, d Decl, stack [
 				t = &StructType{}
 			case *StarExpr:
 				t = &PointerType{}
+			case *MutTypeExpr:
+				t = &InterfaceType{}
 			case *NameExpr:
 				// check for blank identifier in type
 				// e.g., `type T _`
