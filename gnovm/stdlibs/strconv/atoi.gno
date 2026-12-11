@@ -164,7 +164,6 @@ func ParseUint(s string, base int, bitSize int) (uint64, error) {
 			return maxVal, rangeError(fnParseUint, s0)
 		}
 		n += uint64(d)
-
 	}
 
 	if underscores && !underscoreOK(s0) {

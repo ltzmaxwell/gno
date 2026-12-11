@@ -598,7 +598,7 @@ func Repeat(b []byte, count int) []byte {
 	// See Issue golang.org/issue/16237.
 	if count < 0 {
 		panic("bytes: negative Repeat count")
-	} else if len(b) > int(^uint(0)>>1)/count {
+	} else if len(b) > maxInt/count {
 		panic("bytes: Repeat count causes overflow")
 	}
 

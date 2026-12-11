@@ -120,5 +120,4 @@ func (p *PCG) Uint64() uint64 {
 	w ^= w >> 48
 	w *= wrap.Uint64(lo | 1)
 	return uint64(w)
-
 }

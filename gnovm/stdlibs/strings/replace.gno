@@ -275,7 +275,6 @@ func makeGenericReplacer(oldnew []string) *genericReplacer {
 			r.mapping[i] = byte(r.tableSize)
 		} else {
 			r.mapping[i] = byte(index)
-
 			index++
 		}
 	}
