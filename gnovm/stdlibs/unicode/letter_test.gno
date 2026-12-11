@@ -595,7 +595,7 @@ func TestNegativeRune(t *testing.T) {
 
 		// Note r is negative, but uint8(r) == uint8(base) and
 		// uint16(r) == uint16(base).
-		r := rune(base - 1<<31)
+		r := rune(base | 1<<31) // base < 1<<31
 		if uu.Is(uu.Letter, r) {
 			t.Errorf("Is(Letter, 0x%x - 1<<31) = true, want false", base)
 		}

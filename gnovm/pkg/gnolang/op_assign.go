@@ -102,6 +102,7 @@ func (m *Machine) doOpAddAssign() {
 	m.incrCPUBigDec(lv.TV, rv, OpCPUSlopeBigDecAdd)
 
 	// add rv to lv.
+	checkArith(ADD, lv.TV, rv)
 	addAssign(m.Alloc, lv.TV, rv)
 	if lv.Base != nil {
 		m.Realm.DidUpdate(m, lv.Base.(Object), nil, nil)
@@ -120,6 +121,7 @@ func (m *Machine) doOpSubAssign() {
 	m.incrCPUBigDec(lv.TV, rv, OpCPUSlopeBigDecSub)
 
 	// sub rv from lv.
+	checkArith(SUB, lv.TV, rv)
 	subAssign(lv.TV, rv)
 	if lv.Base != nil {
 		m.Realm.DidUpdate(m, lv.Base.(Object), nil, nil)
@@ -138,6 +140,7 @@ func (m *Machine) doOpMulAssign() {
 	m.incrCPUBigDecQuad(lv.TV, rv, OpCPUSlopeBigDecMulQ)
 
 	// lv *= rv
+	checkArith(MUL, lv.TV, rv)
 	mulAssign(lv.TV, rv)
 	if lv.Base != nil {
 		m.Realm.DidUpdate(m, lv.Base.(Object), nil, nil)
@@ -156,6 +159,7 @@ func (m *Machine) doOpQuoAssign() {
 	m.incrCPUBigDecQuad(lv.TV, rv, OpCPUSlopeBigDecQuoQ)
 
 	// lv /= rv
+	checkQuo(lv.TV, rv)
 	err := quoAssign(lv.TV, rv)
 	if err != nil {
 		panic(err)

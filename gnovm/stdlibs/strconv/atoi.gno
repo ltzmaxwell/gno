@@ -131,7 +131,7 @@ func ParseUint(s string, base int, bitSize int) (uint64, error) {
 		cutoff = maxUint64/uint64(base) + 1
 	}
 
-	maxVal := uint64(1)<<uint(bitSize) - 1
+	maxVal := ^uint64(0) >> (64 - uint(bitSize))
 
 	underscores := false
 	var n uint64
@@ -159,12 +159,12 @@ func ParseUint(s string, base int, bitSize int) (uint64, error) {
 		}
 		n *= uint64(base)
 
-		n1 := n + uint64(d)
-		if n1 < n || n1 > maxVal {
+		if n > maxVal || uint64(d) > maxVal-n {
 			// n+d overflows
 			return maxVal, rangeError(fnParseUint, s0)
 		}
-		n = n1
+		n += uint64(d)
+
 	}
 
 	if underscores && !underscoreOK(s0) {
@@ -234,11 +234,11 @@ func ParseInt(s string, base int, bitSize int) (i int64, err error) {
 		return int64(cutoff - 1), rangeError(fnParseInt, s0)
 	}
 	if neg && un > cutoff {
-		return -int64(cutoff), rangeError(fnParseInt, s0)
+		return int64(^cutoff + 1), rangeError(fnParseInt, s0) // -cutoff
 	}
 	n := int64(un)
-	if neg {
-		n = -n
+	if neg && un != 0 {
+		n = int64(^un + 1) // -un; un may be 1<<63
 	}
 	return n, nil
 }
@@ -261,11 +261,10 @@ func Atoi(s string) (int, error) {
 
 		n := 0
 		for _, ch := range []byte(s) {
-			ch -= '0'
-			if ch > 9 {
+			if ch < '0' || ch > '9' {
 				return 0, syntaxError(fnAtoi, s0)
 			}
-			n = n*10 + int(ch)
+			n = n*10 + int(ch-'0')
 		}
 		if s0[0] == '-' {
 			n = -n

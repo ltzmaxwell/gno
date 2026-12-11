@@ -95,7 +95,7 @@ func formatBits(dst []byte, u uint64, base int, neg, append_ bool) (d []byte, s 
 	i := len(a)
 
 	if neg {
-		u = -u
+		u = ^u + 1 // magnitude of int64(u); cannot overflow as u != 0
 	}
 
 	// convert bits

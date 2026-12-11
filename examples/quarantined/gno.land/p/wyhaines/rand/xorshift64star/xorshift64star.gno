@@ -29,6 +29,7 @@ package xorshift64star
 import (
 	"errors"
 	"math"
+	"math/wrap"
 
 	"gno.land/p/demo/entropy"
 	"gno.land/p/nt/ufmt/v0"
@@ -111,7 +112,7 @@ func (xs *Xorshift64Star) Uint64() uint64 {
 	xs.seed ^= xs.seed >> 12
 	xs.seed ^= xs.seed << 25
 	xs.seed ^= xs.seed >> 27
-	xs.seed *= 2685821657736338717
+	xs.seed = uint64(wrap.Uint64(xs.seed) * 2685821657736338717)
 	return xs.seed // Operations naturally wrap around in uint64
 }
 

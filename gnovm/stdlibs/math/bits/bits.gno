@@ -14,6 +14,8 @@
 // architecture and the Go release.
 package bits
 
+import "math/wrap"
+
 const uintSize = 32 << (^uint(0) >> 63) // 32 or 64
 
 // UintSize is the size of a uint in bits.
@@ -74,7 +76,8 @@ func TrailingZeros16(x uint16) int {
 		return 16
 	}
 	// see comment in TrailingZeros64
-	return int(deBruijn32tab[uint32(x&-x)*deBruijn32>>(32-5)])
+	w := wrap.Uint32(x)
+	return int(deBruijn32tab[(w&-w)*deBruijn32>>(32-5)])
 }
 
 // TrailingZeros32 returns the number of trailing zero bits in x; the result is 32 for x == 0.
@@ -83,7 +86,8 @@ func TrailingZeros32(x uint32) int {
 		return 32
 	}
 	// see comment in TrailingZeros64
-	return int(deBruijn32tab[(x&-x)*deBruijn32>>(32-5)])
+	w := wrap.Uint32(x)
+	return int(deBruijn32tab[(w&-w)*deBruijn32>>(32-5)])
 }
 
 // TrailingZeros64 returns the number of trailing zero bits in x; the result is 64 for x == 0.
@@ -102,7 +106,8 @@ func TrailingZeros64(x uint64) int {
 	// find by how many bits it was shifted by looking at which six bit
 	// substring ended up at the top of the word.
 	// (Knuth, volume 4, section 7.3.1)
-	return int(deBruijn64tab[(x&-x)*deBruijn64>>(64-6)])
+	w := wrap.Uint64(x)
+	return int(deBruijn64tab[(w&-w)*deBruijn64>>(64-6)])
 }
 
 // --- OnesCount ---
@@ -386,7 +391,7 @@ func Add32(x, y, carry uint32) (sum, carryOut uint32) {
 //
 // This function's execution time does not depend on the inputs.
 func Add64(x, y, carry uint64) (sum, carryOut uint64) {
-	sum = x + y + carry
+	sum = uint64(wrap.Uint64(x) + wrap.Uint64(y) + wrap.Uint64(carry))
 	// The sum will overflow if both top bits are set (x & y) or if one of them
 	// is (x | y), and a carry from the lower place happened. If such a carry
 	// happens, the top bit will be 1 + 0 + 1 = 0 (&^ sum).
@@ -416,7 +421,7 @@ func Sub(x, y, borrow uint) (diff, borrowOut uint) {
 //
 // This function's execution time does not depend on the inputs.
 func Sub32(x, y, borrow uint32) (diff, borrowOut uint32) {
-	diff = x - y - borrow
+	diff = uint32(wrap.Uint32(x) - wrap.Uint32(y) - wrap.Uint32(borrow))
 	// The difference will underflow if the top bit of x is not set and the top
 	// bit of y is set (^x & y) or if they are the same (^(x ^ y)) and a borrow
 	// from the lower place happens. If that borrow happens, the result will be
@@ -431,7 +436,7 @@ func Sub32(x, y, borrow uint32) (diff, borrowOut uint32) {
 //
 // This function's execution time does not depend on the inputs.
 func Sub64(x, y, borrow uint64) (diff, borrowOut uint64) {
-	diff = x - y - borrow
+	diff = uint64(wrap.Uint64(x) - wrap.Uint64(y) - wrap.Uint64(borrow))
 	// See Sub32 for the bit logic.
 	borrowOut = ((^x & y) | (^(x ^ y) & diff)) >> 63
 	return
@@ -481,7 +486,7 @@ func Mul64(x, y uint64) (hi, lo uint64) {
 	w2 := t >> 32
 	w1 += x0 * y1
 	hi = x1*y1 + w2 + w1>>32
-	lo = x * y
+	lo = uint64(wrap.Uint64(x) * wrap.Uint64(y))
 	return
 }
 
@@ -535,15 +540,16 @@ func Div64(hi, lo, y uint64) (quo, rem uint64) {
 
 	s := uint(LeadingZeros64(y))
 	y <<= s
+	wy, whi, wlo := wrap.Uint64(y), wrap.Uint64(hi), wrap.Uint64(lo)
 
 	const (
 		two32  = 1 << 32
 		mask32 = two32 - 1
 	)
-	yn1 := y >> 32
-	yn0 := y & mask32
-	un32 := hi<<s | lo>>(64-s)
-	un10 := lo << s
+	yn1 := wy >> 32
+	yn0 := wy & mask32
+	un32 := whi<<s | wlo>>(64-s)
+	un10 := wlo << s
 	un1 := un10 >> 32
 	un0 := un10 & mask32
 	q1 := un32 / yn1
@@ -557,7 +563,7 @@ func Div64(hi, lo, y uint64) (quo, rem uint64) {
 		}
 	}
 
-	un21 := un32*two32 + un1 - q1*y
+	un21 := un32*two32 + un1 - q1*wy
 	q0 := un21 / yn1
 	rhat = un21 - q0*yn1
 
@@ -569,7 +575,7 @@ func Div64(hi, lo, y uint64) (quo, rem uint64) {
 		}
 	}
 
-	return q1*two32 + q0, (un21*two32 + un0 - q0*y) >> s
+	return uint64(q1*two32 + q0), uint64((un21*two32 + un0 - q0*wy) >> s)
 }
 
 // Rem returns the remainder of (hi, lo) divided by y. Rem panics for

@@ -2,14 +2,15 @@ package isaac64
 
 import (
 	"math/rand"
+	"math/wrap"
 	"testing"
 )
 
 type OpenISAAC struct {
-	Randrsl    [256]uint64
+	Randrsl    [256]wrap.Uint64
 	Randcnt    uint64
-	Mm         [256]uint64
-	Aa, Bb, Cc uint64
+	Mm         [256]wrap.Uint64
+	Aa, Bb, Cc wrap.Uint64
 	Seed       [256]uint64
 }
 

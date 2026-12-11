@@ -269,12 +269,13 @@ func makeGenericReplacer(oldnew []string) *genericReplacer {
 		r.tableSize += int(b)
 	}
 
-	var index byte
+	var index int // reaches 256 when every byte is used
 	for i, b := range r.mapping {
 		if b == 0 {
 			r.mapping[i] = byte(r.tableSize)
 		} else {
-			r.mapping[i] = index
+			r.mapping[i] = byte(index)
+
 			index++
 		}
 	}

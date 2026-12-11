@@ -35,7 +35,7 @@ func TestCompactRoundtrip(t *testing.T) {
 		testEqual(t, "bytes.Compare(prev, res) = %d, want %d", bytes.Compare(prev, res), -1)
 		prev, buf = res, prev
 	}
-	for i := uint64(1<<64 - 5000); i != 0; i++ {
+	for i := uint64(1<<64 - 5000); ; i++ {
 		res := AppendCompact(i, buf[:0])
 		back, err := Uint64(res)
 		testEqual(t, "Uint64(%q) = (%d, %v), want %v", string(res), back, err, nil)
@@ -43,6 +43,9 @@ func TestCompactRoundtrip(t *testing.T) {
 
 		testEqual(t, "bytes.Compare(prev, res) = %d, want %d", bytes.Compare(prev, res), -1)
 		prev, buf = res, prev
+		if i == 1<<64-1 {
+			break
+		}
 	}
 }
 

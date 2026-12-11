@@ -6,6 +6,7 @@ package uint256
 
 import (
 	"math/bits"
+	"math/wrap"
 )
 
 // Add sets z to the sum x+y
@@ -400,10 +401,10 @@ func udivremKnuth(quot, u, d []uint64) {
 
 		// Multiply and subtract.
 		borrow := subMulTo(u[j:], d, qhat)
-		u[j+len(d)] = u2 - borrow
+		u[j+len(d)] = uint64(wrap.Uint64(u2) - wrap.Uint64(borrow))
 		if u2 < borrow { // Too much subtracted, add back.
 			qhat--
-			u[j+len(d)] += addTo(u[j:], d)
+			u[j+len(d)] = uint64(wrap.Uint64(u[j+len(d)]) + wrap.Uint64(addTo(u[j:], d)))
 		}
 
 		quot[j] = qhat // Store quotient digit.
@@ -451,22 +452,23 @@ func reciprocal2by1(d uint64) uint64 {
 // Implementation ported from https://github.com/chfast/intx and is based on
 // "Improved division by invariant integers", Algorithm 4.
 func udivrem2by1(uh, ul, d, reciprocal uint64) (quot, rem uint64) {
-	qh, ql := bits.Mul64(reciprocal, uh)
+	hi, ql := bits.Mul64(reciprocal, uh)
 	ql, carry := bits.Add64(ql, ul, 0)
-	qh, _ = bits.Add64(qh, uh, carry)
-	qh++
+	hi, _ = bits.Add64(hi, uh, carry)
 
-	r := ul - qh*d
+	// The algorithm works modulo 2^64.
+	qh := wrap.Uint64(hi) + 1
+	r := wrap.Uint64(ul) - qh*wrap.Uint64(d)
 
-	if r > ql {
+	if uint64(r) > ql {
 		qh--
-		r += d
+		r += wrap.Uint64(d)
 	}
 
-	if r >= d {
+	if uint64(r) >= d {
 		qh++
-		r -= d
+		r -= wrap.Uint64(d)
 	}
 
-	return qh, r
+	return uint64(qh), uint64(r)
 }

@@ -4,7 +4,10 @@
 
 package chacha
 
-import "encoding/binary"
+import (
+	"encoding/binary"
+	"math/wrap"
+)
 
 var sigma = [4]uint32{0x61707865, 0x3320646e, 0x79622d32, 0x6b206574}
 
@@ -30,22 +33,22 @@ func xorKeyStreamGeneric(dst, src []byte, block, state *[64]byte, rounds int) in
 }
 
 func chachaGeneric(dst *[64]byte, state *[64]byte, rounds int) {
-	v00 := binary.LittleEndian.Uint32(state[0:])
-	v01 := binary.LittleEndian.Uint32(state[4:])
-	v02 := binary.LittleEndian.Uint32(state[8:])
-	v03 := binary.LittleEndian.Uint32(state[12:])
-	v04 := binary.LittleEndian.Uint32(state[16:])
-	v05 := binary.LittleEndian.Uint32(state[20:])
-	v06 := binary.LittleEndian.Uint32(state[24:])
-	v07 := binary.LittleEndian.Uint32(state[28:])
-	v08 := binary.LittleEndian.Uint32(state[32:])
-	v09 := binary.LittleEndian.Uint32(state[36:])
-	v10 := binary.LittleEndian.Uint32(state[40:])
-	v11 := binary.LittleEndian.Uint32(state[44:])
-	v12 := binary.LittleEndian.Uint32(state[48:])
-	v13 := binary.LittleEndian.Uint32(state[52:])
-	v14 := binary.LittleEndian.Uint32(state[56:])
-	v15 := binary.LittleEndian.Uint32(state[60:])
+	v00 := wrap.Uint32(binary.LittleEndian.Uint32(state[0:]))
+	v01 := wrap.Uint32(binary.LittleEndian.Uint32(state[4:]))
+	v02 := wrap.Uint32(binary.LittleEndian.Uint32(state[8:]))
+	v03 := wrap.Uint32(binary.LittleEndian.Uint32(state[12:]))
+	v04 := wrap.Uint32(binary.LittleEndian.Uint32(state[16:]))
+	v05 := wrap.Uint32(binary.LittleEndian.Uint32(state[20:]))
+	v06 := wrap.Uint32(binary.LittleEndian.Uint32(state[24:]))
+	v07 := wrap.Uint32(binary.LittleEndian.Uint32(state[28:]))
+	v08 := wrap.Uint32(binary.LittleEndian.Uint32(state[32:]))
+	v09 := wrap.Uint32(binary.LittleEndian.Uint32(state[36:]))
+	v10 := wrap.Uint32(binary.LittleEndian.Uint32(state[40:]))
+	v11 := wrap.Uint32(binary.LittleEndian.Uint32(state[44:]))
+	v12 := wrap.Uint32(binary.LittleEndian.Uint32(state[48:]))
+	v13 := wrap.Uint32(binary.LittleEndian.Uint32(state[52:]))
+	v14 := wrap.Uint32(binary.LittleEndian.Uint32(state[56:]))
+	v15 := wrap.Uint32(binary.LittleEndian.Uint32(state[60:]))
 
 	s00, s01, s02, s03, s04, s05, s06, s07 := v00, v01, v02, v03, v04, v05, v06, v07
 	s08, s09, s10, s11, s12, s13, s14, s15 := v08, v09, v10, v11, v12, v13, v14, v15
@@ -167,47 +170,47 @@ func chachaGeneric(dst *[64]byte, state *[64]byte, rounds int) {
 	v15 += s15
 
 	s12++
-	binary.LittleEndian.PutUint32(state[48:], s12)
+	binary.LittleEndian.PutUint32(state[48:], uint32(s12))
 	if s12 == 0 { // indicates overflow
 		s13++
-		binary.LittleEndian.PutUint32(state[52:], s13)
+		binary.LittleEndian.PutUint32(state[52:], uint32(s13))
 	}
 
-	binary.LittleEndian.PutUint32(dst[0:], v00)
-	binary.LittleEndian.PutUint32(dst[4:], v01)
-	binary.LittleEndian.PutUint32(dst[8:], v02)
-	binary.LittleEndian.PutUint32(dst[12:], v03)
-	binary.LittleEndian.PutUint32(dst[16:], v04)
-	binary.LittleEndian.PutUint32(dst[20:], v05)
-	binary.LittleEndian.PutUint32(dst[24:], v06)
-	binary.LittleEndian.PutUint32(dst[28:], v07)
-	binary.LittleEndian.PutUint32(dst[32:], v08)
-	binary.LittleEndian.PutUint32(dst[36:], v09)
-	binary.LittleEndian.PutUint32(dst[40:], v10)
-	binary.LittleEndian.PutUint32(dst[44:], v11)
-	binary.LittleEndian.PutUint32(dst[48:], v12)
-	binary.LittleEndian.PutUint32(dst[52:], v13)
-	binary.LittleEndian.PutUint32(dst[56:], v14)
-	binary.LittleEndian.PutUint32(dst[60:], v15)
+	binary.LittleEndian.PutUint32(dst[0:], uint32(v00))
+	binary.LittleEndian.PutUint32(dst[4:], uint32(v01))
+	binary.LittleEndian.PutUint32(dst[8:], uint32(v02))
+	binary.LittleEndian.PutUint32(dst[12:], uint32(v03))
+	binary.LittleEndian.PutUint32(dst[16:], uint32(v04))
+	binary.LittleEndian.PutUint32(dst[20:], uint32(v05))
+	binary.LittleEndian.PutUint32(dst[24:], uint32(v06))
+	binary.LittleEndian.PutUint32(dst[28:], uint32(v07))
+	binary.LittleEndian.PutUint32(dst[32:], uint32(v08))
+	binary.LittleEndian.PutUint32(dst[36:], uint32(v09))
+	binary.LittleEndian.PutUint32(dst[40:], uint32(v10))
+	binary.LittleEndian.PutUint32(dst[44:], uint32(v11))
+	binary.LittleEndian.PutUint32(dst[48:], uint32(v12))
+	binary.LittleEndian.PutUint32(dst[52:], uint32(v13))
+	binary.LittleEndian.PutUint32(dst[56:], uint32(v14))
+	binary.LittleEndian.PutUint32(dst[60:], uint32(v15))
 }
 
 func hChaCha20Generic(out *[32]byte, nonce *[16]byte, key *[32]byte) {
-	v00 := sigma[0]
-	v01 := sigma[1]
-	v02 := sigma[2]
-	v03 := sigma[3]
-	v04 := binary.LittleEndian.Uint32(key[0:])
-	v05 := binary.LittleEndian.Uint32(key[4:])
-	v06 := binary.LittleEndian.Uint32(key[8:])
-	v07 := binary.LittleEndian.Uint32(key[12:])
-	v08 := binary.LittleEndian.Uint32(key[16:])
-	v09 := binary.LittleEndian.Uint32(key[20:])
-	v10 := binary.LittleEndian.Uint32(key[24:])
-	v11 := binary.LittleEndian.Uint32(key[28:])
-	v12 := binary.LittleEndian.Uint32(nonce[0:])
-	v13 := binary.LittleEndian.Uint32(nonce[4:])
-	v14 := binary.LittleEndian.Uint32(nonce[8:])
-	v15 := binary.LittleEndian.Uint32(nonce[12:])
+	v00 := wrap.Uint32(sigma[0])
+	v01 := wrap.Uint32(sigma[1])
+	v02 := wrap.Uint32(sigma[2])
+	v03 := wrap.Uint32(sigma[3])
+	v04 := wrap.Uint32(binary.LittleEndian.Uint32(key[0:]))
+	v05 := wrap.Uint32(binary.LittleEndian.Uint32(key[4:]))
+	v06 := wrap.Uint32(binary.LittleEndian.Uint32(key[8:]))
+	v07 := wrap.Uint32(binary.LittleEndian.Uint32(key[12:]))
+	v08 := wrap.Uint32(binary.LittleEndian.Uint32(key[16:]))
+	v09 := wrap.Uint32(binary.LittleEndian.Uint32(key[20:]))
+	v10 := wrap.Uint32(binary.LittleEndian.Uint32(key[24:]))
+	v11 := wrap.Uint32(binary.LittleEndian.Uint32(key[28:]))
+	v12 := wrap.Uint32(binary.LittleEndian.Uint32(nonce[0:]))
+	v13 := wrap.Uint32(binary.LittleEndian.Uint32(nonce[4:]))
+	v14 := wrap.Uint32(binary.LittleEndian.Uint32(nonce[8:]))
+	v15 := wrap.Uint32(binary.LittleEndian.Uint32(nonce[12:]))
 
 	for i := 0; i < 20; i += 2 {
 		v00 += v04
@@ -308,12 +311,12 @@ func hChaCha20Generic(out *[32]byte, nonce *[16]byte, key *[32]byte) {
 		v04 = (v04 << 7) | (v04 >> 25)
 	}
 
-	binary.LittleEndian.PutUint32(out[0:], v00)
-	binary.LittleEndian.PutUint32(out[4:], v01)
-	binary.LittleEndian.PutUint32(out[8:], v02)
-	binary.LittleEndian.PutUint32(out[12:], v03)
-	binary.LittleEndian.PutUint32(out[16:], v12)
-	binary.LittleEndian.PutUint32(out[20:], v13)
-	binary.LittleEndian.PutUint32(out[24:], v14)
-	binary.LittleEndian.PutUint32(out[28:], v15)
+	binary.LittleEndian.PutUint32(out[0:], uint32(v00))
+	binary.LittleEndian.PutUint32(out[4:], uint32(v01))
+	binary.LittleEndian.PutUint32(out[8:], uint32(v02))
+	binary.LittleEndian.PutUint32(out[12:], uint32(v03))
+	binary.LittleEndian.PutUint32(out[16:], uint32(v12))
+	binary.LittleEndian.PutUint32(out[20:], uint32(v13))
+	binary.LittleEndian.PutUint32(out[24:], uint32(v14))
+	binary.LittleEndian.PutUint32(out[28:], uint32(v15))
 }

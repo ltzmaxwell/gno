@@ -14,6 +14,7 @@ package snowflake
 import (
 	"encoding/binary"
 	"encoding/hex"
+	"math/wrap"
 	"time"
 
 	"gno.land/p/demo/entropy"
@@ -78,7 +79,7 @@ func (s *SnowflakeID) GenerateID() uint64 {
 
 func (s *SnowflakeID) incrementSequence() uint16 {
 	random := uint16(s.entropy.Value())
-	s.sequence = (s.sequence + 1 + random) & MaxSequence
+	s.sequence = uint16(wrap.Uint16(s.sequence)+1+wrap.Uint16(random)) & MaxSequence
 	return s.sequence
 }
 

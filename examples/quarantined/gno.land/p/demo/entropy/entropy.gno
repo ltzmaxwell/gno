@@ -14,6 +14,7 @@ import (
 	"chain/runtime"
 	"chain/runtime/unsafe"
 	"math"
+	"math/wrap"
 	"time"
 )
 
@@ -46,7 +47,8 @@ func (i *Instance) djb2String(input string) {
 // super fast random algorithm.
 // http://www.cse.yorku.ca/~oz/hash.html
 func (i *Instance) djb2Uint32(input uint32) {
-	i.value = (i.value << 5) + i.value + input
+	v := wrap.Uint32(i.value)
+	i.value = uint32(v<<5 + v + wrap.Uint32(input))
 }
 
 // AddEntropy uses various runtime variables to add entropy to the existing seed.

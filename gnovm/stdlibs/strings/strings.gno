@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"internal/bytealg"
+	"math/wrap"
 )
 
 // explode splits s into a slice of UTF-8 strings,
@@ -92,18 +93,18 @@ func LastIndex(s, substr string) int {
 	// Rabin-Karp search from the end of the string
 	hashss, pow := bytealg.HashStrRev(substr)
 	last := len(s) - n
-	var h uint32
+	var h wrap.Uint32
 	for i := len(s) - 1; i >= last; i-- {
-		h = h*bytealg.PrimeRK + uint32(s[i])
+		h = h*bytealg.PrimeRK + wrap.Uint32(s[i])
 	}
-	if h == hashss && s[last:] == substr {
+	if uint32(h) == hashss && s[last:] == substr {
 		return last
 	}
 	for i := last - 1; i >= 0; i-- {
 		h *= bytealg.PrimeRK
-		h += uint32(s[i])
-		h -= pow * uint32(s[i+n])
-		if h == hashss && s[i:i+n] == substr {
+		h += wrap.Uint32(s[i])
+		h -= wrap.Uint32(pow) * wrap.Uint32(s[i+n])
+		if uint32(h) == hashss && s[i:i+n] == substr {
 			return i
 		}
 	}
@@ -530,7 +531,7 @@ func Repeat(s string, count int) string {
 	// See Issue golang.org/issue/16237
 	if count < 0 {
 		panic("strings: negative Repeat count")
-	} else if len(s)*count/count != len(s) {
+	} else if len(s) > int(^uint(0)>>1)/count {
 		panic("strings: Repeat count causes overflow")
 	}
 

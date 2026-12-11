@@ -157,7 +157,7 @@ func genLine(buf *bytes.Buffer, lineNum, n int, addNewline bool) {
 		n--
 	}
 	for i := 0; i < n-1; i++ { // Stop early for \n.
-		c := 'a' + byte(lineNum+i)
+		c := byte('a' + lineNum + i)
 		if c == '\n' || c == '\r' { // Don't confuse us.
 			c = 'N'
 		}

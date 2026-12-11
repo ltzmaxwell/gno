@@ -9,6 +9,7 @@ func main() {
 	fmt.Printf("%T\n", y)
 }
 
-// Output:
-// 18446744073709549567
-// uint64
+// The shifted constant takes type uint64, so the result overflows.
+
+// Error:
+// runtime error: integer overflow

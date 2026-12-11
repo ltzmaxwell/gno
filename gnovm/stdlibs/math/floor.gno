@@ -129,8 +129,10 @@ func RoundToEven(x float64) float64 {
 		//   number is even or odd (respectively).
 		const halfMinusULP = (1 << (shift - 1)) - 1
 		e -= bias
-		bits += (halfMinusULP + (bits>>(shift-e))&1) >> e
-		bits &^= fracMask >> e
+		if e <= shift { // larger values have no fraction
+			bits += (halfMinusULP + (bits>>(shift-e))&1) >> e
+			bits &^= fracMask >> e
+		}
 	} else if e == bias-1 && bits&fracMask != 0 {
 		// Round 0.5 < abs(x) < 1.
 		bits = bits&signMask | uvone // +-1

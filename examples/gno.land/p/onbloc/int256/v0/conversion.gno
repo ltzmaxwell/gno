@@ -14,7 +14,7 @@ func (z *Int) SetInt64(v int64) *Int {
 	if v >= 0 {
 		z.value.SetUint64(uint64(v))
 	} else {
-		z.value.SetUint64(uint64(-v)).Neg(&z.value)
+		z.value.SetUint64(uint64(^v) + 1).Neg(&z.value) // |v|, also for MinInt64
 	}
 	return z
 }
@@ -49,7 +49,7 @@ func (z *Int) Int64() int64 {
 	if temp.BitLen() > 64 {
 		panic("overflow: int256 does not fit in int64 type")
 	}
-	return -int64(temp.Uint64())
+	return int64(^(temp.Uint64() - 1)) // -temp, also for MinInt64
 }
 
 // Neg sets z to -x and returns z.)

@@ -7,6 +7,7 @@ package rand
 import (
 	"errors"
 	"math/bits"
+	"math/wrap"
 )
 
 // https://numpy.org/devdocs/reference/random/upgrading-pcg64.html
@@ -89,7 +90,7 @@ func (p *PCG) next() (hi, lo uint64) {
 
 	// state = state * mul + inc
 	hi, lo = bits.Mul64(p.lo, mulLo)
-	hi += p.hi*mulLo + p.lo*mulHi
+	hi = uint64(wrap.Uint64(hi) + wrap.Uint64(p.hi)*mulLo + wrap.Uint64(p.lo)*mulHi)
 	lo, c := bits.Add64(lo, incLo, 0)
 	hi, _ = bits.Add64(hi, incHi, c)
 	p.lo = lo
@@ -113,9 +114,11 @@ func (p *PCG) Uint64() uint64 {
 
 	// https://github.com/imneme/pcg-cpp/blob/428802d1a5/include/pcg_random.hpp#L176
 	const cheapMul = 0xda942042e4dd58b5
-	hi ^= hi >> 32
-	hi *= cheapMul
-	hi ^= hi >> 48
-	hi *= (lo | 1)
-	return hi
+	w := wrap.Uint64(hi)
+	w ^= w >> 32
+	w *= cheapMul
+	w ^= w >> 48
+	w *= wrap.Uint64(lo | 1)
+	return uint64(w)
+
 }

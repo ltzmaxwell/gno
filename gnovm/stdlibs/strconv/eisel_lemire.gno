@@ -20,6 +20,7 @@ package strconv
 import (
 	"math"
 	"math/bits"
+	"math/wrap"
 )
 
 func eiselLemire64(man uint64, exp10 int, neg bool) (f float64, ok bool) {
@@ -41,19 +42,17 @@ func eiselLemire64(man uint64, exp10 int, neg bool) (f float64, ok bool) {
 	clz := bits.LeadingZeros64(man)
 	man <<= uint(clz)
 	const float64ExponentBias = 1023
-	retExp2 := uint64(217706*exp10>>16+64+float64ExponentBias) - uint64(clz)
+	retExp2 := wrap.Uint64(217706*exp10>>16+64+float64ExponentBias) - wrap.Uint64(clz)
 
 	// Multiplication.
 	xHi, xLo := bits.Mul64(man, detailedPowersOfTen[exp10-detailedPowersOfTenMinExp10][1])
 
 	// Wider Approximation.
-	if xHi&0x1FF == 0x1FF && xLo+man < man {
+	if xHi&0x1FF == 0x1FF && addCarries(xLo, man) {
 		yHi, yLo := bits.Mul64(man, detailedPowersOfTen[exp10-detailedPowersOfTenMinExp10][0])
-		mergedHi, mergedLo := xHi, xLo+yHi
-		if mergedLo < xLo {
-			mergedHi++
-		}
-		if mergedHi&0x1FF == 0x1FF && mergedLo+1 == 0 && yLo+man < man {
+		mergedLo, carry := bits.Add64(xLo, yHi, 0)
+		mergedHi := xHi + carry
+		if mergedHi&0x1FF == 0x1FF && mergedLo == math.MaxUint64 && addCarries(yLo, man) {
 			return 0, false
 		}
 		xHi, xLo = mergedHi, mergedLo
@@ -62,7 +61,7 @@ func eiselLemire64(man uint64, exp10 int, neg bool) (f float64, ok bool) {
 	// Shifting to 54 Bits.
 	msb := xHi >> 63
 	retMantissa := xHi >> (msb + 9)
-	retExp2 -= 1 ^ msb
+	retExp2 -= wrap.Uint64(1 ^ msb)
 
 	// Half-way Ambiguity.
 	if xLo == 0 && xHi&0x1FF == 0 && retMantissa&3 == 1 {
@@ -84,7 +83,7 @@ func eiselLemire64(man uint64, exp10 int, neg bool) (f float64, ok bool) {
 	if retExp2-1 >= 0x7FF-1 {
 		return 0, false
 	}
-	retBits := retExp2<<52 | retMantissa&0x000FFFFFFFFFFFFF
+	retBits := uint64(retExp2)<<52 | retMantissa&0x000FFFFFFFFFFFFF
 	if neg {
 		retBits |= 0x8000000000000000
 	}
@@ -116,19 +115,17 @@ func eiselLemire32(man uint64, exp10 int, neg bool) (f float32, ok bool) {
 	clz := bits.LeadingZeros64(man)
 	man <<= uint(clz)
 	const float32ExponentBias = 127
-	retExp2 := uint64(217706*exp10>>16+64+float32ExponentBias) - uint64(clz)
+	retExp2 := wrap.Uint64(217706*exp10>>16+64+float32ExponentBias) - wrap.Uint64(clz)
 
 	// Multiplication.
 	xHi, xLo := bits.Mul64(man, detailedPowersOfTen[exp10-detailedPowersOfTenMinExp10][1])
 
 	// Wider Approximation.
-	if xHi&0x3FFFFFFFFF == 0x3FFFFFFFFF && xLo+man < man {
+	if xHi&0x3FFFFFFFFF == 0x3FFFFFFFFF && addCarries(xLo, man) {
 		yHi, yLo := bits.Mul64(man, detailedPowersOfTen[exp10-detailedPowersOfTenMinExp10][0])
-		mergedHi, mergedLo := xHi, xLo+yHi
-		if mergedLo < xLo {
-			mergedHi++
-		}
-		if mergedHi&0x3FFFFFFFFF == 0x3FFFFFFFFF && mergedLo+1 == 0 && yLo+man < man {
+		mergedLo, carry := bits.Add64(xLo, yHi, 0)
+		mergedHi := xHi + carry
+		if mergedHi&0x3FFFFFFFFF == 0x3FFFFFFFFF && mergedLo == math.MaxUint64 && addCarries(yLo, man) {
 			return 0, false
 		}
 		xHi, xLo = mergedHi, mergedLo
@@ -137,7 +134,7 @@ func eiselLemire32(man uint64, exp10 int, neg bool) (f float32, ok bool) {
 	// Shifting to 54 Bits (and for float32, it's shifting to 25 bits).
 	msb := xHi >> 63
 	retMantissa := xHi >> (msb + 38)
-	retExp2 -= 1 ^ msb
+	retExp2 -= wrap.Uint64(1 ^ msb)
 
 	// Half-way Ambiguity.
 	if xLo == 0 && xHi&0x3FFFFFFFFF == 0 && retMantissa&3 == 1 {
@@ -159,7 +156,7 @@ func eiselLemire32(man uint64, exp10 int, neg bool) (f float32, ok bool) {
 	if retExp2-1 >= 0xFF-1 {
 		return 0, false
 	}
-	retBits := retExp2<<23 | retMantissa&0x007FFFFF
+	retBits := uint64(retExp2)<<23 | retMantissa&0x007FFFFF
 	if neg {
 		retBits |= 0x80000000
 	}
@@ -881,4 +878,10 @@ var detailedPowersOfTen = [...][2]uint64{
 	{0xF2D80E0C0C0B4E11, 0x85EAB0E41A6940E5}, // 1e345
 	{0x6F8E118F0F0E2195, 0xA7655D1D2103911F}, // 1e346
 	{0x4B7195F2D2D1A9FB, 0xD13EB46469447567}, // 1e347
+}
+
+// addCarries reports whether a+b overflows uint64.
+func addCarries(a, b uint64) bool {
+	_, c := bits.Add64(a, b, 0)
+	return c != 0
 }

@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"internal/bytealg"
+	"math/wrap"
 )
 
 // Equal reports whether a and b
@@ -120,18 +121,18 @@ func LastIndex(s, sep []byte) int {
 	// Rabin-Karp search from the end of the string
 	hashss, pow := bytealg.HashStrRevBytes(sep)
 	last := len(s) - n
-	var h uint32
+	var h wrap.Uint32
 	for i := len(s) - 1; i >= last; i-- {
-		h = h*bytealg.PrimeRK + uint32(s[i])
+		h = h*bytealg.PrimeRK + wrap.Uint32(s[i])
 	}
-	if h == hashss && Equal(s[last:], sep) {
+	if uint32(h) == hashss && Equal(s[last:], sep) {
 		return last
 	}
 	for i := last - 1; i >= 0; i-- {
 		h *= bytealg.PrimeRK
-		h += uint32(s[i])
-		h -= pow * uint32(s[i+n])
-		if h == hashss && Equal(s[i:i+n], sep) {
+		h += wrap.Uint32(s[i])
+		h -= wrap.Uint32(pow) * wrap.Uint32(s[i+n])
+		if uint32(h) == hashss && Equal(s[i:i+n], sep) {
 			return i
 		}
 	}
@@ -597,7 +598,7 @@ func Repeat(b []byte, count int) []byte {
 	// See Issue golang.org/issue/16237.
 	if count < 0 {
 		panic("bytes: negative Repeat count")
-	} else if len(b)*count/count != len(b) {
+	} else if len(b) > int(^uint(0)>>1)/count {
 		panic("bytes: Repeat count causes overflow")
 	}
 

@@ -232,6 +232,7 @@ func (m *Machine) doOpAdd() {
 	m.incrCPUBigDec(lv, rv, OpCPUSlopeBigDecAdd)
 
 	// add rv to lv.
+	checkArith(ADD, lv, rv)
 	addAssign(m.Alloc, lv, rv)
 }
 
@@ -257,6 +258,7 @@ func (m *Machine) doOpSub() {
 	m.incrCPUBigDec(lv, rv, OpCPUSlopeBigDecSub)
 
 	// sub rv from lv.
+	checkArith(SUB, lv, rv)
 	subAssign(lv, rv)
 }
 
@@ -314,6 +316,7 @@ func (m *Machine) doOpMul() {
 	m.incrCPUBigDecQuad(lv, rv, OpCPUSlopeBigDecMulQ)
 
 	// lv * rv
+	checkArith(MUL, lv, rv)
 	mulAssign(lv, rv)
 }
 
@@ -339,6 +342,7 @@ func (m *Machine) doOpQuo() {
 	m.incrCPUBigDecQuad(lv, rv, OpCPUSlopeBigDecQuoQ)
 
 	// lv / rv
+	checkQuo(lv, rv)
 	err := quoAssign(lv, rv)
 	if err != nil {
 		panic(err)

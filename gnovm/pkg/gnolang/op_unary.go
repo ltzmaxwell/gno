@@ -26,6 +26,7 @@ func (m *Machine) doOpUneg() {
 
 	// Switch on the base type.
 	// NOTE: this is faster than computing the kind of kv.T.
+	checkNeg(xv)
 	switch baseOf(xv.T) {
 	case IntType:
 		xv.SetInt(-xv.GetInt())

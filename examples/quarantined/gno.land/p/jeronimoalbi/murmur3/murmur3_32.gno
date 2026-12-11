@@ -3,6 +3,7 @@ package murmur3
 import (
 	"hash"
 	"math/bits"
+	"math/wrap"
 )
 
 const (
@@ -128,9 +129,9 @@ func (d digest32) Sum32() uint32 {
 		fallthrough
 	case 1:
 		k1 ^= uint32(d.tail[0])
-		k1 *= c1
+		k1 = uint32(wrap.Uint32(k1) * c1)
 		k1 = bits.RotateLeft32(k1, r1)
-		k1 *= c2
+		k1 = uint32(wrap.Uint32(k1) * c2)
 		h1 ^= k1
 	}
 
@@ -138,9 +139,9 @@ func (d digest32) Sum32() uint32 {
 	h1 ^= uint32(d.writtenLen)
 
 	h1 ^= h1 >> 16
-	h1 *= 0x85ebca6b
+	h1 = uint32(wrap.Uint32(h1) * 0x85ebca6b)
 	h1 ^= h1 >> r2
-	h1 *= 0xc2b2ae35
+	h1 = uint32(wrap.Uint32(h1) * 0xc2b2ae35)
 	h1 ^= h1 >> 16
 
 	return h1
@@ -156,11 +157,11 @@ func (d digest32) Sum(bz []byte) []byte {
 // and mixes it into the hash state.
 func (d *digest32) processBlock(bz []byte) {
 	k1 := uint32(bz[0]) | uint32(bz[1])<<8 | uint32(bz[2])<<16 | uint32(bz[3])<<24
-	k1 *= c1
+	k1 = uint32(wrap.Uint32(k1) * c1)
 	k1 = bits.RotateLeft32(k1, r1)
-	k1 *= c2
+	k1 = uint32(wrap.Uint32(k1) * c2)
 
 	d.h1 ^= k1
 	d.h1 = bits.RotateLeft32(d.h1, r2)
-	d.h1 = d.h1*5 + 0xe6546b64 // MurmurHash3 "m" = 5, "n" = 0xe6546b64
+	d.h1 = uint32(wrap.Uint32(d.h1)*5 + 0xe6546b64) // MurmurHash3 "m" = 5, "n" = 0xe6546b64
 }

@@ -46,6 +46,7 @@ import (
 	"errors"
 	"math"
 	"math/rand"
+	"math/wrap"
 
 	"gno.land/p/demo/entropy"
 	"gno.land/p/nt/ufmt/v0"
@@ -53,10 +54,10 @@ import (
 )
 
 type ISAAC struct {
-	randrsl    [256]uint32
+	randrsl    [256]wrap.Uint32
 	randcnt    uint32
-	mm         [256]uint32
-	aa, bb, cc uint32
+	mm         [256]wrap.Uint32
+	aa, bb, cc wrap.Uint32
 	seed       [256]uint32
 }
 
@@ -97,7 +98,9 @@ func New(seeds ...uint32) *ISAAC {
 }
 
 func (isaac *ISAAC) Seed(seed [256]uint32) {
-	isaac.randrsl = seed
+	for i, v := range seed {
+		isaac.randrsl[i] = wrap.Uint32(v)
+	}
 	isaac.seed = seed
 	isaac.randinit(true)
 }
@@ -132,14 +135,14 @@ func (isaac *ISAAC) MarshalBinary() ([]byte, error) {
 		bePutUint32(b[6+i*4:], isaac.seed[i])
 	}
 	for i := 256; i < 512; i++ {
-		bePutUint32(b[6+i*4:], isaac.randrsl[i-256])
+		bePutUint32(b[6+i*4:], uint32(isaac.randrsl[i-256]))
 	}
 	for i := 512; i < 768; i++ {
-		bePutUint32(b[6+i*4:], isaac.mm[i-512])
+		bePutUint32(b[6+i*4:], uint32(isaac.mm[i-512]))
 	}
-	bePutUint32(b[3078:], isaac.aa)
-	bePutUint32(b[3082:], isaac.bb)
-	bePutUint32(b[3086:], isaac.cc)
+	bePutUint32(b[3078:], uint32(isaac.aa))
+	bePutUint32(b[3082:], uint32(isaac.bb))
+	bePutUint32(b[3086:], uint32(isaac.cc))
 	bePutUint32(b[3090:], isaac.randcnt)
 
 	return b, nil
@@ -158,14 +161,14 @@ func (isaac *ISAAC) UnmarshalBinary(data []byte) error {
 		isaac.seed[i] = beUint32(data[6+i*4:])
 	}
 	for i := 256; i < 512; i++ {
-		isaac.randrsl[i-256] = beUint32(data[6+i*4:])
+		isaac.randrsl[i-256] = wrap.Uint32(beUint32(data[6+i*4:]))
 	}
 	for i := 512; i < 768; i++ {
-		isaac.mm[i-512] = beUint32(data[6+i*4:])
+		isaac.mm[i-512] = wrap.Uint32(beUint32(data[6+i*4:]))
 	}
-	isaac.aa = beUint32(data[3078:])
-	isaac.bb = beUint32(data[3082:])
-	isaac.cc = beUint32(data[3086:])
+	isaac.aa = wrap.Uint32(beUint32(data[3078:]))
+	isaac.bb = wrap.Uint32(beUint32(data[3082:]))
+	isaac.cc = wrap.Uint32(beUint32(data[3086:]))
 	isaac.randcnt = beUint32(data[3090:])
 	return nil
 }
@@ -175,7 +178,7 @@ func (isaac *ISAAC) randinit(flag bool) {
 	isaac.bb = 0
 	isaac.cc = 0
 
-	var a, b, c, d, e, f, g, h uint32 = 0x9e3779b9, 0x9e3779b9, 0x9e3779b9, 0x9e3779b9, 0x9e3779b9, 0x9e3779b9, 0x9e3779b9, 0x9e3779b9
+	var a, b, c, d, e, f, g, h wrap.Uint32 = 0x9e3779b9, 0x9e3779b9, 0x9e3779b9, 0x9e3779b9, 0x9e3779b9, 0x9e3779b9, 0x9e3779b9, 0x9e3779b9
 
 	for i := 0; i < 4; i++ {
 		a ^= b << 11
@@ -334,7 +337,7 @@ func (isaac *ISAAC) Uint32() uint32 {
 		isaac.randcnt = uint32(256)
 	}
 	isaac.randcnt--
-	return isaac.randrsl[isaac.randcnt]
+	return uint32(isaac.randrsl[isaac.randcnt])
 }
 
 // Returns a random uint64 by combining two uint32s.

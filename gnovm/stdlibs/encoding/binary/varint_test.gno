@@ -8,12 +8,13 @@ import (
 	"bytes"
 	"io"
 	"math"
+	"math/wrap"
 	"testing"
 )
 
 func testConstant(t *testing.T, w uint, max int) {
 	buf := make([]byte, MaxVarintLen64)
-	n := PutUvarint(buf, 1<<w-1)
+	n := PutUvarint(buf, ^uint64(0)>>(64-w))
 	if n != max {
 		t.Errorf("MaxVarintLen%d = %d; want %d", w, max, n)
 	}
@@ -101,11 +102,11 @@ var tests = []int64{
 func TestVarint(t *testing.T) {
 	for _, x := range tests {
 		testVarint(t, x)
-		testVarint(t, -x)
+		testVarint(t, int64(-wrap.Int64(x))) // -MinInt64 wraps
 	}
 	for x := int64(0x7); x != 0; x <<= 1 {
 		testVarint(t, x)
-		testVarint(t, -x)
+		testVarint(t, int64(-wrap.Int64(x))) // -MinInt64 wraps
 	}
 }
 

@@ -197,7 +197,7 @@ func (f *fmt) fmtUnicode(u uint64) {
 func (f *fmt) fmtInteger(u uint64, base int, isSigned bool, verb rune, digits string) {
 	negative := isSigned && int64(u) < 0
 	if negative {
-		u = -u
+		u = ^u + 1 // magnitude of int64(u); cannot overflow as u != 0
 	}
 
 	buf := f.intbuf[0:]

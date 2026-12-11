@@ -49,7 +49,7 @@ func trigReduce(x float64) (j uint64, z float64) {
 	// Multiply mantissa by the digits and extract the upper two digits (hi, lo).
 	z2hi, _ := bits.Mul64(z2, ix)
 	z1hi, z1lo := bits.Mul64(z1, ix)
-	z0lo := z0 * ix
+	_, z0lo := bits.Mul64(z0, ix) // low word only
 	lo, c := bits.Add64(z1lo, z2hi, 0)
 	hi, _ := bits.Add64(z0lo, z1hi, c)
 	// The top 3 bits are j.

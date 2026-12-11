@@ -42,6 +42,7 @@ package isaac64
 import (
 	"errors"
 	"math"
+	"math/wrap"
 
 	"gno.land/p/demo/entropy"
 	"gno.land/p/nt/ufmt/v0"
@@ -54,10 +55,10 @@ const (
 )
 
 type ISAAC struct {
-	randrsl    [256]uint64
+	randrsl    [256]wrap.Uint64
 	randcnt    uint64
-	mm         [256]uint64
-	aa, bb, cc uint64
+	mm         [256]wrap.Uint64
+	aa, bb, cc wrap.Uint64
 	seed       [256]uint64
 }
 
@@ -95,7 +96,9 @@ func New(seeds ...uint64) *ISAAC {
 
 // Reinitialize the generator with a new seed. A seed must be composed of 256 uint64.
 func (isaac *ISAAC) Seed(seed [256]uint64) {
-	isaac.randrsl = seed
+	for i, v := range seed {
+		isaac.randrsl[i] = wrap.Uint64(v)
+	}
 	isaac.seed = seed
 	isaac.randinit(true)
 }
@@ -135,18 +138,18 @@ func (isaac *ISAAC) MarshalBinary() ([]byte, error) {
 		offset += 8
 	}
 	for i := 0; i < 256; i++ {
-		bePutUint64(b[offset:], isaac.randrsl[i])
+		bePutUint64(b[offset:], uint64(isaac.randrsl[i]))
 		offset += 8
 	}
 	for i := 0; i < 256; i++ {
-		bePutUint64(b[offset:], isaac.mm[i])
+		bePutUint64(b[offset:], uint64(isaac.mm[i]))
 		offset += 8
 	}
-	bePutUint64(b[offset:], isaac.aa)
+	bePutUint64(b[offset:], uint64(isaac.aa))
 	offset += 8
-	bePutUint64(b[offset:], isaac.bb)
+	bePutUint64(b[offset:], uint64(isaac.bb))
 	offset += 8
-	bePutUint64(b[offset:], isaac.cc)
+	bePutUint64(b[offset:], uint64(isaac.cc))
 	offset += 8
 	bePutUint64(b[offset:], isaac.randcnt)
 	return b, nil
@@ -167,25 +170,25 @@ func (isaac *ISAAC) UnmarshalBinary(data []byte) error {
 		offset += 8
 	}
 	for i := 0; i < 256; i++ {
-		isaac.randrsl[i] = beUint64(data[offset:])
+		isaac.randrsl[i] = wrap.Uint64(beUint64(data[offset:]))
 		offset += 8
 	}
 	for i := 0; i < 256; i++ {
-		isaac.mm[i] = beUint64(data[offset:])
+		isaac.mm[i] = wrap.Uint64(beUint64(data[offset:]))
 		offset += 8
 	}
-	isaac.aa = beUint64(data[offset:])
+	isaac.aa = wrap.Uint64(beUint64(data[offset:]))
 	offset += 8
-	isaac.bb = beUint64(data[offset:])
+	isaac.bb = wrap.Uint64(beUint64(data[offset:]))
 	offset += 8
-	isaac.cc = beUint64(data[offset:])
+	isaac.cc = wrap.Uint64(beUint64(data[offset:]))
 	offset += 8
 	isaac.randcnt = beUint64(data[offset:])
 	return nil
 }
 
 func (isaac *ISAAC) randinit(flag bool) {
-	var a, b, c, d, e, f, g, h uint64
+	var a, b, c, d, e, f, g, h wrap.Uint64
 	isaac.aa = 0
 	isaac.bb = 0
 	isaac.cc = 0
@@ -254,7 +257,7 @@ func (isaac *ISAAC) randinit(flag bool) {
 	isaac.randcnt = RANDSIZ
 }
 
-func mix(a, b, c, d, e, f, g, h *uint64) {
+func mix(a, b, c, d, e, f, g, h *wrap.Uint64) {
 	*a -= *e
 	*f ^= *h >> 9
 	*h += *a
@@ -288,12 +291,12 @@ func mix(a, b, c, d, e, f, g, h *uint64) {
 	*g += *h
 }
 
-func ind(mm []uint64, x uint64) uint64 {
+func ind(mm []wrap.Uint64, x wrap.Uint64) wrap.Uint64 {
 	return mm[(x>>3)&(RANDSIZ-1)]
 }
 
 func (isaac *ISAAC) isaac() {
-	var a, b, x, y uint64
+	var a, b, x, y wrap.Uint64
 	a = isaac.aa
 	b = isaac.bb + isaac.cc + 1
 	isaac.cc++
@@ -354,7 +357,7 @@ func (isaac *ISAAC) Uint64() uint64 {
 		isaac.randcnt = RANDSIZ
 	}
 	isaac.randcnt--
-	return isaac.randrsl[isaac.randcnt]
+	return uint64(isaac.randrsl[isaac.randcnt])
 }
 
 var gencycle int = 0

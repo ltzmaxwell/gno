@@ -29,6 +29,7 @@ package xorshiftr128plus
 import (
 	"errors"
 	"math"
+	"math/wrap"
 
 	"gno.land/p/demo/entropy"
 	"gno.land/p/nt/ufmt/v0"
@@ -125,7 +126,7 @@ func (x *Xorshiftr128Plus) Uint64() uint64 {
 	x0 ^= x0 << 23
 	x0 ^= x0 >> 17
 	x0 ^= x1
-	x.seed[1] = x0 + x1
+	x.seed[1] = uint64(wrap.Uint64(x0) + wrap.Uint64(x1))
 	return x.seed[1]
 }
 

@@ -6,5 +6,7 @@ func main() {
 	println(y)
 }
 
-// Output:
-// 18446744073709551615
+// The shifted constant takes type uint64, so the result overflows.
+
+// Error:
+// runtime error: integer overflow

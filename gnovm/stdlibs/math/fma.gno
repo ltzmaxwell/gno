@@ -25,15 +25,17 @@ func nonzero(x uint64) uint64 {
 }
 
 func shl(u1, u2 uint64, n uint) (r1, r2 uint64) {
-	r1 = u1<<n | u2>>(64-n) | u2<<(n-64)
-	r2 = u2 << n
-	return
+	if n >= 64 {
+		return u2 << (n - 64), 0
+	}
+	return u1<<n | u2>>(64-n), u2 << n
 }
 
 func shr(u1, u2 uint64, n uint) (r1, r2 uint64) {
-	r2 = u2>>n | u1<<(64-n) | u1>>(n-64)
-	r1 = u1 >> n
-	return
+	if n >= 64 {
+		return 0, u1 >> (n - 64)
+	}
+	return u1 >> n, u2>>n | u1<<(64-n)
 }
 
 // shrcompress compresses the bottom n+1 bits of the two-word

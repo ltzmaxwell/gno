@@ -15,6 +15,7 @@ package time
 
 import (
 	"errors"
+	"math/wrap"
 )
 
 // A Time represents an instant in time with nanosecond precision.
@@ -70,7 +71,7 @@ func (t *Time) unixSec() int64 { return t.sec + internalToUnix }
 
 // addSec adds d seconds to the time.
 func (t *Time) addSec(d int64) {
-	sum := t.sec + d
+	sum := int64(wrap.Int64(t.sec) + wrap.Int64(d))
 	if (sum > t.sec) == (d > 0) {
 		t.sec = sum
 	} else if d > 0 {
@@ -277,7 +278,7 @@ func (t Time) abs() uint64 {
 			sec += int64(offset)
 		}
 	}
-	return uint64(sec + (unixToInternal + internalToAbsolute))
+	return uint64(wrap.Int64(sec) + wrap.Int64(unixToInternal+internalToAbsolute))
 }
 
 // locabs is a combination of the Zone and abs methods,
@@ -300,7 +301,7 @@ func (t Time) locabs() (name string, offset int, abs uint64) {
 	} else {
 		name = "UTC"
 	}
-	abs = uint64(sec + (unixToInternal + internalToAbsolute))
+	abs = uint64(wrap.Int64(sec) + wrap.Int64(unixToInternal+internalToAbsolute))
 	return
 }
 
@@ -362,7 +363,7 @@ func (t Time) ISOWeek() (year, week int) {
 		d = -3
 	}
 	// find the Thursday of the calendar week
-	abs += uint64(d) * secondsPerDay
+	abs = uint64(wrap.Uint64(abs) + wrap.Uint64(d)*secondsPerDay)
 	year, _, _, yday := absDate(abs, false)
 	return year, yday/7 + 1
 }
@@ -629,7 +630,7 @@ func (d Duration) Round(m Duration) Duration {
 		if lessThanHalf(r, m) {
 			return d + r
 		}
-		if d1 := d - m + r; d1 < d {
+		if d1 := Duration(wrap.Int64(d) - wrap.Int64(m) + wrap.Int64(r)); d1 < d {
 			return d1
 		}
 		return minDuration // overflow
@@ -637,7 +638,7 @@ func (d Duration) Round(m Duration) Duration {
 	if lessThanHalf(r, m) {
 		return d - r
 	}
-	if d1 := d + m - r; d1 > d {
+	if d1 := Duration(wrap.Int64(d) + wrap.Int64(m) - wrap.Int64(r)); d1 > d {
 		return d1
 	}
 	return maxDuration // overflow
@@ -677,7 +678,8 @@ func (t Time) Add(d Duration) Time {
 // will be returned.
 // To compute t-d for a duration d, use t.Add(-d).
 func (t Time) Sub(u Time) Duration {
-	d := Duration(t.sec-u.sec)*Second + Duration(t.nsec-u.nsec)
+	// Wraps on overflow; the check below catches it.
+	d := Duration((wrap.Int64(t.sec)-wrap.Int64(u.sec))*wrap.Int64(Second) + wrap.Int64(t.nsec-u.nsec))
 	// Check for overflow or underflow.
 	switch {
 	case u.Add(d).Equal(t):
@@ -1226,22 +1228,23 @@ func Date(year int, month Month, day, hour, min, sec, nsec int, loc *Location) T
 	day, hour = norm(day, hour, 24)
 
 	// Compute days since the absolute epoch.
-	d := daysSinceEpoch(year)
+	// Wraps: day may be out of range, so day-1 may be negative.
+	d := wrap.Uint64(daysSinceEpoch(year))
 
 	// Add in days before this month.
-	d += uint64(daysBefore[month-1])
+	d += wrap.Uint64(daysBefore[month-1])
 	if isLeap(year) && month >= March {
 		d++ // February 29
 	}
 
 	// Add in days before today.
-	d += uint64(day - 1)
+	d += wrap.Uint64(day - 1)
 
 	// Add in time elapsed today.
 	abs := d * secondsPerDay
-	abs += uint64(hour*secondsPerHour + min*secondsPerMinute + sec)
+	abs += wrap.Uint64(hour*secondsPerHour + min*secondsPerMinute + sec)
 
-	unix := int64(abs) + (absoluteToInternal + internalToUnix)
+	unix := int64(wrap.Int64(abs) + wrap.Int64(absoluteToInternal+internalToUnix))
 
 	// Look for zone offset for expected time, so we can adjust to UTC.
 	// The lookup function expects UTC, so first we pass unix in the
@@ -1307,7 +1310,7 @@ func div(t Time, d Duration) (qmod2 int, r Duration) {
 	if sec < 0 {
 		// Operate on absolute value.
 		neg = true
-		sec = -sec
+		sec = int64(-wrap.Int64(sec)) // MinInt64 stays, read as uint64 below
 		nsec = -nsec
 		if nsec < 0 {
 			nsec += 1e9
@@ -1333,7 +1336,7 @@ func div(t Time, d Duration) (qmod2 int, r Duration) {
 	// No one will care about these cases.
 	default:
 		// Compute nanoseconds as 128-bit number.
-		sec := uint64(sec)
+		sec := wrap.Uint64(sec)
 		tmp := (sec >> 32) * 1e9
 		u1 := tmp >> 32
 		u0 := tmp << 32
@@ -1342,18 +1345,18 @@ func div(t Time, d Duration) (qmod2 int, r Duration) {
 		if u0 < u0x {
 			u1++
 		}
-		u0x, u0 = u0, u0+uint64(nsec)
+		u0x, u0 = u0, u0+wrap.Uint64(nsec)
 		if u0 < u0x {
 			u1++
 		}
 
 		// Compute remainder by subtracting r<<k for decreasing k.
 		// Quotient parity is whether we subtract on last round.
-		d1 := uint64(d)
+		d1 := wrap.Uint64(d)
 		for d1>>63 != 1 {
 			d1 <<= 1
 		}
-		d0 := uint64(0)
+		d0 := wrap.Uint64(0)
 		for {
 			qmod2 = 0
 			if u1 > d1 || u1 == d1 && u0 >= d0 {
@@ -1365,7 +1368,7 @@ func div(t Time, d Duration) (qmod2 int, r Duration) {
 				}
 				u1 -= d1
 			}
-			if d1 == 0 && d0 == uint64(d) {
+			if d1 == 0 && d0 == wrap.Uint64(d) {
 				break
 			}
 			d0 >>= 1
